@@ -567,51 +567,56 @@ static void cache_closeblock(void) {
 }
 
 
-// place an 8bit value into the cache
-static INLINE void cache_addb(Bit8u val) {
+// place a 8bit value into the cache
+static INLINE void cache_addb(Bit8u val,Bit8u *pos) {
 #if defined(HAVE_LIBNX) || defined(__SWITCH2__)
-	Bit8u* rwPos = (Bit8u*)((intptr_t)cache.pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
-	*rwPos=val;
-	cache.pos++;
-#else
-	*cache.pos++=val;
+	pos=(Bit8u*)((intptr_t)pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 #endif
+	*pos=val;
+}
+static INLINE void cache_addb(Bit8u val) {
+	Bit8u *pos=cache.pos+1;
+	cache_addb(val,cache.pos);
+	cache.pos=pos;
 }
 
 // place a 16bit value into the cache
-static INLINE void cache_addw(Bit16u val) {
+static INLINE void cache_addw(Bit16u val,Bit8u *pos) {
 #if defined(HAVE_LIBNX) || defined(__SWITCH2__)
-	Bit16u* rwPos = (Bit16u*)((intptr_t)cache.pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
-	*rwPos=val;
-	cache.pos+=2;
-#else
-	*(Bit16u*)cache.pos=val;
-	cache.pos+=2;
+	pos=(Bit8u*)((intptr_t)pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 #endif
+	*(Bit16u*)pos=val;
+}
+static INLINE void cache_addw(Bit16u val) {
+	Bit8u *pos=cache.pos+2;
+	cache_addw(val,cache.pos);
+	cache.pos=pos;
 }
 
 // place a 32bit value into the cache
-static INLINE void cache_addd(Bit32u val) {
+static INLINE void cache_addd(Bit32u val,Bit8u *pos) {
 #if defined(HAVE_LIBNX) || defined(__SWITCH2__)
-	Bit32u* rwPos = (Bit32u*)((intptr_t)cache.pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
-	*rwPos=val;
-	cache.pos+=4;
-#else
-	*(Bit32u*)cache.pos=val;
-	cache.pos+=4;
+	pos=(Bit8u*)((intptr_t)pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 #endif
+	*(Bit32u*)pos=val;
+}
+static INLINE void cache_addd(Bit32u val) {
+	Bit8u *pos=cache.pos+4;
+	cache_addd(val,cache.pos);
+	cache.pos=pos;
 }
 
 // place a 64bit value into the cache
-static INLINE void cache_addq(Bit64u val) {
+static INLINE void cache_addq(Bit64u val,Bit8u *pos) {
 #if defined(HAVE_LIBNX) || defined(__SWITCH2__)
-	Bit64u* rwPos = (Bit64u*)((intptr_t)cache.pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
-	*rwPos=val;
-	cache.pos+=8;
-#else
-	*(Bit64u*)cache.pos=val;
-	cache.pos+=8;
+	pos=(Bit8u*)((intptr_t)pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 #endif
+	*(Bit64u*)pos=val;
+}
+static INLINE void cache_addq(Bit64u val) {
+	Bit8u *pos=cache.pos+8;
+	cache_addq(val,cache.pos);
+	cache.pos=pos;
 }
 
 
