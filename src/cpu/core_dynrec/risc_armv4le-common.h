@@ -32,9 +32,6 @@
 // try to replace _simple functions by code
 #define DRC_FLAGS_INVALIDATION_DCODE
 
-// type with the same size as a pointer
-#define DRC_PTR_SIZE_IM Bit32u
-
 // calling convention modifier
 #define DRC_CALL_CONV	/* nothing */
 #define DRC_FC			/* nothing */
@@ -87,14 +84,14 @@ typedef Bit8u HostReg;
 #define HOST_pc HOST_r15
 
 
-static void cache_block_closing(Bit8u* block_start,Bitu block_size) {
+static void cache_block_closing(const Bit8u* block_start,Bitu block_size) {
 #if defined(__QNX__)
-        msync(block_start, block_size, MS_INVALIDATE_ICACHE
+        msync((void*)block_start, block_size, MS_INVALIDATE_ICACHE
 	      | MS_SYNC | MS_INVALIDATE
 	      | MS_CACHE_ONLY
 	      );
 #elif defined(VITA)
-	sceKernelSyncVMDomain(sceBlock, block_start, block_size);
+	sceKernelSyncVMDomain(sceBlock, (void*)block_start, block_size);
 #elif (__ARM_EABI__)
 	//flush cache - eabi
 	register unsigned long _beg __asm ("a1") = (unsigned long)(block_start);				// block start
