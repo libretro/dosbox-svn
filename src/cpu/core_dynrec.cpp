@@ -64,7 +64,7 @@
 
 //#define DYN_LOG 1 //Turn Logging on.
 
-#ifdef HAVE_LIBNX
+#if defined(HAVE_LIBNX) || defined(__SWITCH2__)
 #include <switch.h>
 
 extern "C" {

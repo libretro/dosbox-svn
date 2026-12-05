@@ -157,6 +157,25 @@ else ifeq ($(platform), wiiu)
 	COMMONFLAGS += -DGEKKO -DWIIU -DHW_RVL -mcpu=750 -meabi -mhard-float -I./deps/include/
 	COMMONFLAGS += -U__INT32_TYPE__ -U __UINT32_TYPE__ -D__INT32_TYPE__=int -DWITH_FAKE_SDL -D__POWERPC__ -D__ppc__ -DMSB_FIRST -DWORDS_BIGENDIAN=1
 	STATIC_LINKING = 1
+else ifeq ($(platform), libounce)
+	# Nintendo Switch 2 (libounce): a shared object, made into an NRO by
+	# elf2nro; the dynrec writes its code through libounce's Jit (as on libnx)
+	include $(DEVKITPRO)/libounce/switch2_cpu.mk
+	CC = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-gcc
+	CXX = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-g++
+	AR = $(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-ar
+	TARGET := $(TARGET_NAME)_libretro_$(platform).elf
+	fpic := $(SWITCH2_CPU) -mtp=soft -fPIC -ftls-model=initial-exec
+	COMMONFLAGS += -D__SWITCH__ -D__SWITCH2__ -I$(DEVKITPRO)/libounce/include
+	CXXFLAGS += -std=gnu++11
+	# switch2vars.sh with OUNCE_SHARED=1 (the buildbot) has the specs in
+	# LDFLAGS already; given twice, the linker script is an error
+	SWITCH2_SPECS := $(if $(findstring switch_shared.specs,$(LDFLAGS)),,-specs=$(DEVKITPRO)/libounce/switch_shared.specs)
+	LDFLAGS += -shared $(SWITCH2_SPECS)
+	LDFLAGS += -Wl,-soname,$(TARGET_NAME)_libretro_$(platform).nro -Wl,-Bsymbolic -Wl,--version-script=link.T
+	WITH_FAKE_SDL = 1
+	COMMONFLAGS += -DWITH_FAKE_SDL
+	WITH_DYNAREC =
 else ifeq ($(platform), libnx)
 	export DEPSDIR = $(CURDIR)
 	include $(DEVKITPRO)/libnx/switch_rules
@@ -339,6 +358,12 @@ ifeq ($(STATIC_LINKING), 1)
 	$(AR) rcs $@ $^
 else
 	$(CXX) -o $@ $^ $(LDFLAGS)
+endif
+
+ifeq ($(platform), libounce)
+all: $(TARGET_NAME)_libretro_$(platform).nro
+$(TARGET_NAME)_libretro_$(platform).nro: $(TARGET)
+	$(DEVKITPRO)/tools/bin/elf2nro $< $@
 endif
 
 -include $(OBJECT_DEPS)
