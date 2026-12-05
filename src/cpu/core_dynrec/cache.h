@@ -18,6 +18,8 @@
 
 #ifdef HAVE_LIBNX
 #include "../../../switch/mman.h"
+#elif defined(__SWITCH2__)
+#include "switch2/mman.h"
 #endif
 
 #ifdef VITA
@@ -543,7 +545,7 @@ static void cache_closeblock(void) {
 
 // place an 8bit value into the cache
 static INLINE void cache_addb(Bit8u val) {
-#ifdef HAVE_LIBNX
+#if defined(HAVE_LIBNX) || defined(__SWITCH2__)
 	Bit8u* rwPos = (Bit8u*)((intptr_t)cache.pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 	*rwPos=val;
 	cache.pos++;
@@ -554,7 +556,7 @@ static INLINE void cache_addb(Bit8u val) {
 
 // place a 16bit value into the cache
 static INLINE void cache_addw(Bit16u val) {
-#ifdef HAVE_LIBNX
+#if defined(HAVE_LIBNX) || defined(__SWITCH2__)
 	Bit16u* rwPos = (Bit16u*)((intptr_t)cache.pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 	*rwPos=val;
 	cache.pos+=2;
@@ -566,7 +568,7 @@ static INLINE void cache_addw(Bit16u val) {
 
 // place a 32bit value into the cache
 static INLINE void cache_addd(Bit32u val) {
-#ifdef HAVE_LIBNX
+#if defined(HAVE_LIBNX) || defined(__SWITCH2__)
 	Bit32u* rwPos = (Bit32u*)((intptr_t)cache.pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 	*rwPos=val;
 	cache.pos+=4;
@@ -578,7 +580,7 @@ static INLINE void cache_addd(Bit32u val) {
 
 // place a 64bit value into the cache
 static INLINE void cache_addq(Bit64u val) {
-#ifdef HAVE_LIBNX
+#if defined(HAVE_LIBNX) || defined(__SWITCH2__)
 	Bit64u* rwPos = (Bit64u*)((intptr_t)cache.pos - (intptr_t)jit_rx_addr + (intptr_t)jit_rw_addr);
 	*rwPos=val;
 	cache.pos+=8;
@@ -628,7 +630,7 @@ static void cache_init(bool enable) {
 				MEM_COMMIT,PAGE_EXECUTE_READWRITE);
 			if (!cache_code_start_ptr)
 				cache_code_start_ptr=(Bit8u*)malloc(CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP-1+PAGESIZE_TEMP);
-#elif defined (HAVE_LIBNX)
+#elif defined (HAVE_LIBNX) || defined(__SWITCH2__)
 			cache_code_start_ptr=(Bit8u*)mmap(NULL, CACHE_TOTAL+CACHE_MAXSIZE+PAGESIZE_TEMP-1+PAGESIZE_TEMP, 0, 0, 0, 0);
 #elif defined (VITA)
 			sceBlock = getVMBlock();
@@ -679,6 +681,10 @@ static void cache_init(bool enable) {
 		core_dynrec.runcode=(BlockReturn (*)(Bit8u*))cache.pos;
 //		link_blocks[1].cache.start=cache.pos;
 		dyn_run_code();
+#ifdef __SWITCH2__
+		// the link blocks and runcode, written above
+		switch2_jit_publish(cache_code_link_blocks,PAGESIZE_TEMP);
+#endif
 
 		cache.free_pages=0;
 		cache.last_page=0;
