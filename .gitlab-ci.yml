@@ -54,6 +54,10 @@ include:
   - project: 'libretro-infrastructure/ci-templates'
     file: '/wiiu-static.yml'
 
+  # Nintendo Wii
+  - project: 'libretro-infrastructure/ci-templates'
+    file: '/wii-static.yml'
+
   # Nintendo Switch
   - project: 'libretro-infrastructure/ci-templates'
     file: '/libnx-static.yml'
@@ -196,6 +200,14 @@ libretro-build-ctr:
 libretro-build-wiiu:
   extends:
     - .libretro-wiiu-static-retroarch-master
+    - .core-defs
+  variables:
+    BUNDLED_SDL: 0
+
+# Nintendo Wii
+libretro-build-wii:
+  extends:
+    - .libretro-wii-static-retroarch-master
     - .core-defs
   variables:
     BUNDLED_SDL: 0
