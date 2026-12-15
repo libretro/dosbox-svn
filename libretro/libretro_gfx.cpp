@@ -4,6 +4,7 @@
 #include "dosbox.h"
 #include "libretro.h"
 #include "libretro_dosbox.h"
+#include "libretro_vkbd.h"
 #include "render.h"
 #include "video.h"
 
@@ -52,7 +53,7 @@ void GFX_EndUpdate( const Bit16u *changedLines )
 {
     if (core_timing == CORE_TIMING_SYNCED)
     {
-        video_cb(changedLines ? dosbox_framebuffers[0] : NULL, RDOSGFXwidth, RDOSGFXheight, RDOSGFXpitch);
+        VKBD_Present(dosbox_framebuffers[0], changedLines != NULL, RDOSGFXwidth, RDOSGFXheight, RDOSGFXpitch);
     }
     else if (dosbox_frontbuffer_uploaded && changedLines)
     {
