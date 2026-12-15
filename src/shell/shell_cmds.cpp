@@ -25,6 +25,8 @@
 #include "../dos/drives.h"
 #include "support.h"
 #include "control.h"
+#include "keyboard.h"
+#include "pic.h"
 #include <algorithm>
 #include <cstring>
 #include <cctype>
@@ -36,6 +38,7 @@
 static SHELL_Cmd cmd_list[]={
 {	"DIR",		0,			&DOS_Shell::CMD_DIR,		"SHELL_CMD_DIR_HELP"},
 {	"CHDIR",	1,			&DOS_Shell::CMD_CHDIR,		"SHELL_CMD_CHDIR_HELP"},
+{	"ADDKEY",	1,			&DOS_Shell::CMD_ADDKEY,		"SHELL_CMD_ADDKEY_HELP"},
 {	"ATTRIB",	1,			&DOS_Shell::CMD_ATTRIB,		"SHELL_CMD_ATTRIB_HELP"},
 {	"CALL",		1,			&DOS_Shell::CMD_CALL,		"SHELL_CMD_CALL_HELP"},
 {	"CD",		0,			&DOS_Shell::CMD_CHDIR,		"SHELL_CMD_CHDIR_HELP"},
@@ -1330,4 +1333,104 @@ void DOS_Shell::CMD_VER(char *args) {
 			dos.version.minor = (Bit8u)(atoi(args));
 		}
 	} else WriteOut(MSG_Get("SHELL_CMD_VER_VER"),VERSION,dos.version.major,dos.version.minor);
+}
+
+/* ADDKEY, after the patch by Moe (sourceforge.net/p/dosbox/patches/57) as it
+   is in DOSBox-X: queues key presses, at once or after a delay, so that a
+   batch file can answer a program's setup questions or skip its intro. */
+static void addkey_press(Bitu key) { KEYBOARD_AddKey((KBD_KEYS)key, true); }
+static void addkey_release(Bitu key) { KEYBOARD_AddKey((KBD_KEYS)key, false); }
+
+static void addkey_event(bool pressed, KBD_KEYS key, float &delay) {
+	if (delay == 0) KEYBOARD_AddKey(key, pressed);
+	else PIC_AddEvent(pressed ? addkey_press : addkey_release, delay, key);
+	/* one millisecond between events keeps them in order */
+	if (delay != 0) delay += 1;
+}
+
+static KBD_KEYS addkey_lookup(const char *word, bool &shift) {
+	static const struct { const char *name; KBD_KEYS key; } names[] = {
+		{"enter", KBD_enter}, {"space", KBD_space}, {"bs", KBD_backspace},
+		{"tab", KBD_tab}, {"esc", KBD_esc}, {"escape", KBD_esc},
+		{"up", KBD_up}, {"down", KBD_down}, {"left", KBD_left}, {"right", KBD_right},
+		{"ins", KBD_insert}, {"del", KBD_delete}, {"home", KBD_home}, {"end", KBD_end},
+		{"pgup", KBD_pageup}, {"pgdown", KBD_pagedown},
+		{"f1", KBD_f1}, {"f2", KBD_f2}, {"f3", KBD_f3}, {"f4", KBD_f4},
+		{"f5", KBD_f5}, {"f6", KBD_f6}, {"f7", KBD_f7}, {"f8", KBD_f8},
+		{"f9", KBD_f9}, {"f10", KBD_f10}, {"f11", KBD_f11}, {"f12", KBD_f12},
+		{"kp0", KBD_kp0}, {"kp1", KBD_kp1}, {"kp2", KBD_kp2}, {"kp3", KBD_kp3},
+		{"kp4", KBD_kp4}, {"kp5", KBD_kp5}, {"kp6", KBD_kp6}, {"kp7", KBD_kp7},
+		{"kp8", KBD_kp8}, {"kp9", KBD_kp9},
+	};
+	for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++)
+		if (!strcasecmp(word, names[i].name)) return names[i].key;
+	if (!word[0] || word[1]) return KBD_NONE;
+
+	/* a single character, on a US keyboard */
+	static const char plain[] = "1234567890abcdefghijklmnopqrstuvwxyz-=[];'`\\,./";
+	static const char shifted[] = "!@#$%^&*()ABCDEFGHIJKLMNOPQRSTUVWXYZ_+{}:\"~|<>?";
+	static const KBD_KEYS keys[] = {
+		KBD_1, KBD_2, KBD_3, KBD_4, KBD_5, KBD_6, KBD_7, KBD_8, KBD_9, KBD_0,
+		KBD_a, KBD_b, KBD_c, KBD_d, KBD_e, KBD_f, KBD_g, KBD_h, KBD_i, KBD_j,
+		KBD_k, KBD_l, KBD_m, KBD_n, KBD_o, KBD_p, KBD_q, KBD_r, KBD_s, KBD_t,
+		KBD_u, KBD_v, KBD_w, KBD_x, KBD_y, KBD_z,
+		KBD_minus, KBD_equals, KBD_leftbracket, KBD_rightbracket, KBD_semicolon,
+		KBD_quote, KBD_grave, KBD_backslash, KBD_comma, KBD_period, KBD_slash,
+	};
+	const char *at = strchr(plain, word[0]);
+	if (at) return keys[at - plain];
+	at = strchr(shifted, word[0]);
+	if (at) { shift = true; return keys[at - shifted]; }
+	return KBD_NONE;
+}
+
+void DOS_Shell::CMD_ADDKEY(char * args) {
+	HELP("ADDKEY");
+	StripSpaces(args);
+	if (!*args) {
+		WriteOut(MSG_Get("SHELL_SYNTAXERROR"));
+		return;
+	}
+	float delay = 0;
+	float duration = 0;
+	while (*args) {
+		char *word = StripWord(args);
+		if (!*word) break;
+		bool ctrl = false, shift = false, alt = false;
+		while (word[0] && word[1] == '-') {
+			switch (tolower((unsigned char)word[0])) {
+			case 'c': ctrl = true; break;
+			case 's': shift = true; break;
+			case 'a': alt = true; break;
+			default: WriteOut(MSG_Get("SHELL_SYNTAXERROR")); return;
+			}
+			word += 2;
+		}
+		if (!ctrl && !shift && !alt && (word[0] == 'p' || word[0] == 'l') && isdigit((unsigned char)word[1])) {
+			char *tail;
+			long ms = strtol(word + 1, &tail, 10);
+			if (*tail || ms < 0) {
+				WriteOut(MSG_Get("SHELL_SYNTAXERROR"));
+				return;
+			}
+			if (word[0] == 'p') delay += (float)ms;
+			else duration = (float)ms;
+			continue;
+		}
+		KBD_KEYS key = addkey_lookup(word, shift);
+		if (key == KBD_NONE) {
+			WriteOut(MSG_Get("SHELL_SYNTAXERROR"));
+			return;
+		}
+		if (shift) addkey_event(true, KBD_leftshift, delay);
+		if (ctrl) addkey_event(true, KBD_leftctrl, delay);
+		if (alt) addkey_event(true, KBD_leftalt, delay);
+		addkey_event(true, key, delay);
+		/* the release, and so what follows it, comes duration later */
+		if (duration != 0) delay += duration;
+		addkey_event(false, key, delay);
+		if (alt) addkey_event(false, KBD_leftalt, delay);
+		if (ctrl) addkey_event(false, KBD_leftctrl, delay);
+		if (shift) addkey_event(false, KBD_leftshift, delay);
+	}
 }
