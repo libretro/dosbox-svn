@@ -155,7 +155,7 @@ private:
 		struct RFILE *file;
 	};
 	
-	#if defined(C_SDL_SOUND)
+	/* Ogg Vorbis, MP3, FLAC and WAV/AIFF tracks, see cdrom_audio.cpp */
 	class AudioFile : public TrackFile {
 	public:
 		AudioFile(const char *filename, bool &error);
@@ -164,11 +164,8 @@ private:
 		int getLength();
 	private:
 		AudioFile();
-		Sound_Sample *sample;
-		int lastCount;
-		int lastSeek;
+		struct CDAudioStream *stream;
 	};
-	#endif
 	
 	struct Track {
 		int number;
