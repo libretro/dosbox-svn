@@ -239,19 +239,28 @@ struct JoystickHat : public Processable
 
     void release() const
     {
+        /* The opposite direction may still be held: pressed before this one
+         * was let go of, its press already went by, and centring the axis
+         * would leave it dead until pressed again */
+        unsigned opposite = RETRO_DEVICE_ID_JOYPAD_UP;
+        if(retroID==RETRO_DEVICE_ID_JOYPAD_LEFT)       opposite = RETRO_DEVICE_ID_JOYPAD_RIGHT;
+        else if(retroID==RETRO_DEVICE_ID_JOYPAD_RIGHT) opposite = RETRO_DEVICE_ID_JOYPAD_LEFT;
+        else if(retroID==RETRO_DEVICE_ID_JOYPAD_UP)    opposite = RETRO_DEVICE_ID_JOYPAD_DOWN;
+        const bool opposite_held = input_cb(retroPort, RDEV(JOYPAD), 0, opposite) != 0;
+
         if(dosboxAxis==0)
         {
             if(retroID==RETRO_DEVICE_ID_JOYPAD_LEFT)
-                JOYSTICK_Move_X(dosboxPort, -0);
+                JOYSTICK_Move_X(dosboxPort, opposite_held ? 1.0f : 0.0f);
             if(retroID==RETRO_DEVICE_ID_JOYPAD_RIGHT)
-                JOYSTICK_Move_X(dosboxPort, 0);
+                JOYSTICK_Move_X(dosboxPort, opposite_held ? -1.0f : 0.0f);
         }
         else
         {
             if(retroID==RETRO_DEVICE_ID_JOYPAD_UP)
-                JOYSTICK_Move_Y(dosboxPort, -0);
+                JOYSTICK_Move_Y(dosboxPort, opposite_held ? 1.0f : 0.0f);
             if(retroID==RETRO_DEVICE_ID_JOYPAD_DOWN)
-                JOYSTICK_Move_Y(dosboxPort, 0);
+                JOYSTICK_Move_Y(dosboxPort, opposite_held ? -1.0f : 0.0f);
         }
     }
 };
