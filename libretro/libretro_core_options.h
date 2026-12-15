@@ -256,8 +256,8 @@ struct retro_core_option_definition option_defs_us[] = {
    },
    {
       "dosbox_svn_cpu_cycles_multiplier",
-      "System: Coarse CPU cycles multiplier",
-      "Multiplier for coarse CPU cycles tuning.",
+      "System: Coarse CPU cycles step",
+      "Size of one coarse step. Fixed cycles = coarse count x coarse step + fine count x fine step.",
       {
          { "100", NULL },
          { "1000", NULL },
@@ -269,8 +269,8 @@ struct retro_core_option_definition option_defs_us[] = {
    },
    {
       "dosbox_svn_cpu_cycles",
-      "System: Coarse CPU cycles value",
-      "Value for coarse CPU cycles tuning.",
+      "System: Coarse CPU cycles count",
+      "Number of coarse steps. Fixed cycles = coarse count x coarse step + fine count x fine step.",
       {
          { "0", NULL },
          { "1", NULL },
@@ -288,8 +288,8 @@ struct retro_core_option_definition option_defs_us[] = {
    },
    {
       "dosbox_svn_cpu_cycles_multiplier_fine",
-      "System: Fine CPU cycles multiplier",
-      "Multiplier for fine CPU cycles tuning.",
+      "System: Fine CPU cycles step",
+      "Size of one fine step, added on top of the coarse cycles.",
       {
          { "1", NULL },
          { "10", NULL },
@@ -302,8 +302,8 @@ struct retro_core_option_definition option_defs_us[] = {
    },
    {
       "dosbox_svn_cpu_cycles_fine",
-      "System: Fine CPU cycles value",
-      "Value for fine CPU cycles tuning.",
+      "System: Fine CPU cycles count",
+      "Number of fine steps added on top of the coarse cycles.",
       {
          { "0", NULL },
          { "1", NULL },
