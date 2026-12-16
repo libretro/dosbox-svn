@@ -209,38 +209,23 @@ libretro-build-osx-arm64:
     - make -C ${MAKEFILE_PATH} -f ${MAKEFILE} -j${NUMPROC}
     - strip -u -r -S ${MAKEFILE_PATH}/${CORENAME}_libretro.dylib
 
-# iOS / tvOS
-# The Makefile already knew these targets; what was missing was the jobs. The
-# default template scripts run only make, and this core builds its dependencies
-# first, so each carries its own.
-.dosbox-svn-apple-mobile:
-  variables:
-    BUNDLED_SDL: 1
-    PKG_CONFIG_FLAGS: --static
-  script:
-    - make -C ${MAKEFILE_PATH} -f ${MAKEFILE} deps platform=${platform}
-    - export LDFLAGS="-L \"$PWD/libretro/deps_bin/lib\""
-    - make -C ${MAKEFILE_PATH} -f ${MAKEFILE} -j${NUMPROC} platform=${platform}
-
+# iOS / tvOS (fake SDL, so no dependencies to build first)
 libretro-build-ios-arm64:
   extends:
     - .libretro-ios-arm64-make-default
     - .core-defs
-    - .dosbox-svn-apple-mobile
 
 # iOS (armv7) [iOS 9 and up]
 libretro-build-ios9:
   extends:
     - .libretro-ios9-make-default
     - .core-defs
-    - .dosbox-svn-apple-mobile
 
 # tvOS
 libretro-build-tvos-arm64:
   extends:
     - .libretro-tvos-arm64-make-default
     - .core-defs
-    - .dosbox-svn-apple-mobile
 
 ################################### CELLULAR #################################
 # Android ARMv7a

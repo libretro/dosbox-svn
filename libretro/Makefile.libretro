@@ -82,6 +82,9 @@ else ifneq (,$(findstring tvos,$(platform)))
 	# SDK it asks xcodebuild for and which minimum-version flag goes with it.
 	TARGET := $(TARGET_NAME)_libretro_tvos.dylib
 	COMMONFLAGS += -DHAVE_POSIX_MEMALIGN=1
+	# SDL 1.2 needs Cocoa and Carbon on Darwin, which iOS and tvOS lack
+	WITH_FAKE_SDL = 1
+	COMMONFLAGS += -DWITH_FAKE_SDL
 	fpic = -fPIC
 	LDFLAGS += -dynamiclib
 	ifeq ($(IOSSDK),)
@@ -94,6 +97,9 @@ else ifneq (,$(findstring tvos,$(platform)))
 else ifneq (,$(findstring ios,$(platform)))
 	TARGET := $(TARGET_NAME)_libretro_ios.dylib
 	COMMONFLAGS += -DHAVE_POSIX_MEMALIGN=1
+	# SDL 1.2 needs Cocoa and Carbon on Darwin, which iOS and tvOS lack
+	WITH_FAKE_SDL = 1
+	COMMONFLAGS += -DWITH_FAKE_SDL
 	fpic = -fPIC
 	LDFLAGS += -dynamiclib
 	ifeq ($(IOSSDK),)
