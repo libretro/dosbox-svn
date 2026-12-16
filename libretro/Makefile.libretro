@@ -65,6 +65,9 @@ endif
 # flags
 ifeq ($(platform), osx)
 	COMMONFLAGS += -DC_HAVE_MPROTECT="1"
+	# libco's aarch64 back end calls memalign() unless told to use
+	# posix_memalign(); macOS only has the latter.
+	COMMONFLAGS += -DHAVE_POSIX_MEMALIGN=1
 	TARGET := $(TARGET_NAME)_libretro.dylib
 	LDFLAGS += -dynamiclib `$(PKGCONFIG) $(PKG_CONFIG_FLAGS) --libs SDL_net`
 	fpic = -fPIC
