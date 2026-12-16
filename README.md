@@ -1,6 +1,8 @@
 
 # DOSBox-SVN libretro
 
+Upstream: [DOSBox SVN trunk](https://sourceforge.net/p/dosbox/code-0/HEAD/tree/dosbox/trunk/) r4494 (2025-08-25)
+
 Upstream port of DOSBox-SVN to libretro.
 
 ## Requirements
