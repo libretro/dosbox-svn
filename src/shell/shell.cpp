@@ -676,6 +676,15 @@ void SHELL_Init() {
 	        "  text  -  The text to display as a prompt.\n");
 	MSG_Add("SHELL_CMD_ATTRIB_HELP","Does nothing. Provided for compatibility.\n");
 	MSG_Add("SHELL_CMD_PATH_HELP","Provided for compatibility.\n");
+	MSG_Add("SHELL_CMD_ADDKEY_HELP","Types keys, to answer a program's questions or skip its intro.\n");
+	MSG_Add("SHELL_CMD_ADDKEY_HELP_LONG","ADDKEY [pMS] [lMS] [c-][s-][a-]key ...\n"
+	        "  key   -  A letter, digit or symbol, or enter, space, bs, tab, esc, up,\n"
+	        "           down, left, right, ins, del, home, end, pgup, pgdown,\n"
+	        "           f1 to f12, kp0 to kp9.\n"
+	        "  c- s- a-  Hold Ctrl, Shift or Alt with the key.\n"
+	        "  pMS   -  Wait MS milliseconds before the keys that follow.\n"
+	        "  lMS   -  Hold each following key down for MS milliseconds.\n"
+	        "Example: ADDKEY p2000 4 enter, then start the program.\n");
 	MSG_Add("SHELL_CMD_VER_HELP","View and set the reported DOS version.\n");
 	MSG_Add("SHELL_CMD_VER_VER","DOSBox version %s. Reported DOS version %d.%02d.\n");
 

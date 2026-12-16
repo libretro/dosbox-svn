@@ -109,6 +109,7 @@ public:
 	void CMD_SUBST(char* args);
 	void CMD_LOADHIGH(char* args);
 	void CMD_CHOICE(char * args);
+	void CMD_ADDKEY(char * args);
 	void CMD_ATTRIB(char * args);
 	void CMD_PATH(char * args);
 	void CMD_SHIFT(char * args);
