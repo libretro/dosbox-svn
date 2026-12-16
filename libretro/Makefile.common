@@ -33,6 +33,7 @@ SOURCES_CXX := \
 	$(CORE_DIR)/src/cpu/modrm.cpp \
 	$(CORE_DIR)/src/cpu/paging.cpp \
 	$(CORE_DIR)/src/dos/cdrom_image.cpp \
+	$(CORE_DIR)/src/dos/cdrom_audio.cpp \
 	$(CORE_DIR)/src/dos/cdrom.cpp \
 	$(CORE_DIR)/src/dos/dos_classes.cpp \
 	$(CORE_DIR)/src/dos/dos_devices.cpp \

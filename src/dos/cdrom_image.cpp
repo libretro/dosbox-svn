@@ -29,6 +29,7 @@
 #include <sys/stat.h>
 #include <streams/file_stream.h>
 #include "cdrom.h"
+#include "cdrom_audio.h"
 #include "cross.h"
 #include "drives.h"
 #include "support.h"
@@ -75,62 +76,35 @@ int CDROM_Interface_Image::BinaryFile::getLength()
 	return (int)length;
 }
 
-#if defined(C_SDL_SOUND)
 CDROM_Interface_Image::AudioFile::AudioFile(const char *filename, bool &error)
 {
-	Sound_AudioInfo desired = {AUDIO_S16, 2, 44100};
-	sample = Sound_NewSampleFromFile(filename, &desired, RAW_SECTOR_SIZE);
-	lastCount = RAW_SECTOR_SIZE;
-	lastSeek = 0;
-	error = (sample == NULL);
+	stream = CDAudio_Open(filename);
+	error = (stream == NULL);
 }
 
 CDROM_Interface_Image::AudioFile::~AudioFile()
 {
-	Sound_FreeSample(sample);
+	CDAudio_Close(stream);
 }
 
+/* seek and count are bytes of 44.1 kHz 16-bit stereo, 4 to the frame */
 bool CDROM_Interface_Image::AudioFile::read(Bit8u *buffer, int seek, int count)
 {
-	if (lastCount != count) {
-		int success = Sound_SetBufferSize(sample, count);
-		if (!success) return false;
-	}
-	if (lastSeek != (seek - count)) {
-		int success = Sound_Seek(sample, (int)((double)(seek) / 176.4f));
-		if (!success) return false;
-	}
-	lastSeek = seek;
-	int bytes = Sound_Decode(sample);
-	if (bytes < count) {
-		memcpy(buffer, sample->buffer, bytes);
-		memset(buffer + bytes, 0, count - bytes);
-	} else {
-		memcpy(buffer, sample->buffer, count);
-	}
-	
-	return !(sample->flags & SOUND_SAMPLEFLAG_ERROR);
+	if (!stream || seek < 0 || count < 0) return false;
+	size_t frames = (size_t)count / 4;
+	size_t got = CDAudio_Read(stream, (uint64_t)seek / 4, buffer, frames);
+	/* the last sector of a track that does not end on a sector boundary */
+	if (got < frames) memset(buffer + got * 4, 0, (size_t)count - got * 4);
+	return got > 0 || frames == 0;
 }
 
 int CDROM_Interface_Image::AudioFile::getLength()
 {
-	int time = 1;
-	int shift = 0;
-	if (!(sample->flags & SOUND_SAMPLEFLAG_CANSEEK)) return -1;
-	
-	while (true) {
-		int success = Sound_Seek(sample, (unsigned int)(shift + time));
-		if (!success) {
-			if (time == 1) return lround((double)shift * 176.4f);
-			shift += time >> 1;
-			time = 1;
-		} else {
-			if (time > ((numeric_limits<int>::max() - shift) / 2)) return -1;
-			time = time << 1;
-		}
-	}
+	if (!stream) return -1;
+	uint64_t bytes = CDAudio_Frames(stream) * 4;
+	if (bytes > (uint64_t)numeric_limits<int>::max()) return -1;
+	return (int)bytes;
 }
-#endif
 
 // initialize static members
 int CDROM_Interface_Image::refCount = 0;
@@ -537,21 +511,12 @@ bool CDROM_Interface_Image::LoadCueSheet(char *cuefile)
 			if (type == "BINARY") {
 				track.file = new BinaryFile(filename.c_str(), error);
 			}
-#if defined(C_SDL_SOUND)
-			//The next if has been surpassed by the else, but leaving it in as not 
-			//to break existing cue sheets that depend on this.(mine with OGG tracks specifying MP3 as type)
-			else if (type == "WAVE" || type == "AIFF" || type == "MP3") {
+			/* WAVE, AIFF, MP3, OGG, FLAC and whatever else a cue sheet calls
+			   them: the decoder goes by the file's contents, since cue sheets
+			   often name the wrong type (OGG tracks listed as MP3 or WAVE) */
+			else {
 				track.file = new AudioFile(filename.c_str(), error);
-			} else { 
-				const Sound_DecoderInfo **i;
-				for (i = Sound_AvailableDecoders(); *i != NULL; i++) {
-					if (*(*i)->extensions == type) {
-						track.file = new AudioFile(filename.c_str(), error);
-						break;
-					}
-				}
 			}
-#endif
 			if (error) {
 				delete track.file;
 				track.file = NULL;
