@@ -102,6 +102,17 @@ struct retro_core_option_definition option_defs_us[] = {
       "false"
    },
    {
+      "dosbox_svn_exit_on_program_end",
+      "Core: Exit when the program ends (restart)",
+      "Close the core and return to the frontend when the loaded .exe, .com or .bat file exits, instead of dropping to the DOS prompt.",
+      {
+         { "false", NULL },
+         { "true", NULL },
+         { NULL, NULL },
+      },
+      "false"
+   },
+   {
       "dosbox_svn_core_timing",
       "Core: Timing mode",
       "Internal mode works on an internal scheduler. DOSBox will render frames at it's own pace which "

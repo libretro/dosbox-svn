@@ -1157,8 +1157,15 @@ void check_variables()
 static void start_dosbox(void)
 {
 
-    const char* const argv[2] = {"dosbox", loadPath.c_str()};
-    CommandLine com_line(loadPath.empty() ? 1 : 2, argv);
+    /* "-exit" makes the shell run "exit" after the program started from
+       the command line (.exe, .com, .bat) returns, which shuts the core down */
+    bool exit_on_program_end = false;
+    struct retro_variable var = {"dosbox_svn_exit_on_program_end", NULL};
+    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+        exit_on_program_end = !strcmp(var.value, "true");
+
+    const char* const argv[3] = {"dosbox", loadPath.c_str(), "-exit"};
+    CommandLine com_line(loadPath.empty() ? 1 : (exit_on_program_end ? 3 : 2), argv);
     Config myconf(&com_line);
     control = &myconf;
     dosbox_initialiazed = false;
