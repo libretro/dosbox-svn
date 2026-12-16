@@ -152,6 +152,28 @@ bool Cross::IsPathAbsolute(std::string const& in) {
 	return false;
 }
 
+#ifdef PSP
+/* The PSP's C library has no ftruncate, and its firmware no call that
+   shortens a file. A file is lengthened with zeros, which is what DOS does
+   on a zero-byte write past its end; shortening one fails. */
+static int stdio_ftruncate(FILE* f, long length) {
+	long pos = ftell(f);
+	if (pos < 0 || fseek(f,0,SEEK_END)) return -1;
+	long size = ftell(f);
+	int ret = 0;
+	if (size > length) ret = -1;
+	else while (size < length && ret == 0) {
+		if (fputc(0,f) == EOF) ret = -1;
+		size++;
+	}
+	fflush(f);
+	fseek(f,pos,SEEK_SET);
+	return ret;
+}
+#else
+static int stdio_ftruncate(FILE* f, long length) { return ftruncate(fileno(f),length); }
+#endif
+
 #ifdef __LIBRETRO__
 #include <libretro.h>
 #include <ctype.h>
@@ -308,7 +330,7 @@ static FILE* host_vfs_fopen(const char* path, const char* mode) {
 
 int host_ftruncate(FILE* f, long length) {
 	std::map<FILE*, struct retro_vfs_file_handle*>::iterator it = host_vfs_files.find(f);
-	if (it == host_vfs_files.end()) return ftruncate(fileno(f),length);
+	if (it == host_vfs_files.end()) return stdio_ftruncate(f,length);
 	fflush(f);
 	return (host_vfs->truncate(it->second,(int64_t)length) ? -1 : 0);
 }
@@ -324,7 +346,7 @@ int host_mkdir(const char* path) { return mkdir(path,0700); }
 int host_rmdir(const char* path) { return rmdir(path); }
 int host_unlink(const char* path) { return unlink(path); }
 int host_rename(const char* oldpath, const char* newpath) { return rename(oldpath,newpath); }
-int host_ftruncate(FILE* f, long length) { return ftruncate(fileno(f),length); }
+int host_ftruncate(FILE* f, long length) { return stdio_ftruncate(f,length); }
 #endif
 
 #if defined (WIN32)
