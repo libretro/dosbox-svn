@@ -20,6 +20,7 @@ INCFLAGS += \
 SOURCES_CXX := \
 	$(CORE_DIR)/libretro/libretro_gfx.cpp \
 	$(CORE_DIR)/libretro/libretro_mapper.cpp \
+	$(CORE_DIR)/libretro/libretro_vkbd.cpp \
 	$(CORE_DIR)/libretro/libretro.cpp \
 	$(CORE_DIR)/src/cpu/callback.cpp \
 	$(CORE_DIR)/src/cpu/core_dyn_x86.cpp \

@@ -404,6 +404,17 @@ struct retro_core_option_definition option_defs_us[] = {
       "false"
    },
    {
+      "dosbox_svn_virtual_keyboard",
+      "Input: Virtual keyboard (Select)",
+      "Select on the first gamepad shows a keyboard over the picture, for keys a game needs that the gamepad lacks or the frontend's hotkeys take. The D-pad picks a key, A presses it, Y moves the keyboard between the bottom and the top, and Select hides it. Shift, Ctrl and Alt stay down until the next key. While it is shown, the first gamepad doesn't reach the game.",
+      {
+         { "true", NULL },
+         { "false", NULL },
+         { NULL, NULL },
+      },
+      "true"
+   },
+   {
       "dosbox_svn_emulated_mouse",
       "Input: Enable gamepad emulated mouse",
       "Enable mouse emulation via the right stick on your gamepad.",

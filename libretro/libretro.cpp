@@ -40,6 +40,7 @@
 #include "libretro.h"
 #include <streams/file_stream.h>
 #include "libretro_dosbox.h"
+#include "libretro_vkbd.h"
 #include "file/file_path.h"
 #include "libretro_core_options.h"
 
@@ -761,6 +762,17 @@ void check_variables()
 
     bool blaster = false;
     bool gus = false;
+
+    /* read before the emulator starts too, as MAPPER_Init lists Select */
+    var.key = "dosbox_svn_virtual_keyboard";
+    var.value = NULL;
+    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+    {
+        bool prev = vkbd_enabled;
+        vkbd_enabled = strcmp(var.value, "false") != 0;
+        if (prev != vkbd_enabled && dosbox_initialiazed)
+            MAPPER_Init();
+    }
 
     var.key = "dosbox_svn_use_options";
     var.value = NULL;
@@ -1605,8 +1617,8 @@ void retro_run (void)
         }
         else
         {
-            video_cb(dosbox_frontbuffer_uploaded ? NULL : dosbox_frontbuffer,
-                     RDOSGFXwidth, RDOSGFXheight, RDOSGFXpitch);
+            VKBD_Present(dosbox_frontbuffer, !dosbox_frontbuffer_uploaded,
+                         RDOSGFXwidth, RDOSGFXheight, RDOSGFXpitch);
             dosbox_frontbuffer_uploaded = true;
         }
         /* Upload audio */

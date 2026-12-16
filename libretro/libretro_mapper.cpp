@@ -3,6 +3,7 @@
 
 #include "libretro.h"
 #include "libretro_dosbox.h"
+#include "libretro_vkbd.h"
 
 #include "dosbox.h"
 #include "mapper.h"
@@ -79,6 +80,15 @@ static const unsigned eventKeyMap[] =
 static const unsigned eventMOD1 = 55;
 static const unsigned eventMOD2 = 53;
 
+/* the pad as the game sees it: port 1's pad drives the on-screen keyboard
+ * while it is shown */
+static int16_t pad_state(unsigned port, unsigned device, unsigned index, unsigned id)
+{
+    if (port == 0 && VKBD_Visible())
+        return 0;
+    return input_cb(port, device, index, id);
+}
+
 template<typename T>
 struct InputItem
 {
@@ -147,7 +157,7 @@ struct EmulatedMouseButton : public Processable
     EmulatedMouseButton(unsigned rP, unsigned rID, unsigned dosbox) :
         retroPort(rP), retroID(rID), dosboxButton(dosbox) { }
 
-    void process()       { item.process(*this, input_cb(retroPort, RDEV(JOYPAD), 0, retroID)); }
+    void process()       { item.process(*this, pad_state(retroPort, RDEV(JOYPAD), 0, retroID)); }
     void press() const
     {
         if (dosboxButton == 2)
@@ -180,7 +190,7 @@ struct JoystickButton : public Processable
     JoystickButton(unsigned rP, unsigned rID, unsigned dP, unsigned dID) :
         retroPort(rP), retroID(rID), dosboxPort(dP), dosboxID(dID) { }
 
-    void process()       { item.process(*this, input_cb(retroPort, RDEV(JOYPAD), 0, retroID)); }
+    void process()       { item.process(*this, pad_state(retroPort, RDEV(JOYPAD), 0, retroID)); }
     void press() const   { JOYSTICK_Button(dosboxPort, dosboxID & 1, true);  }
     void release() const { JOYSTICK_Button(dosboxPort, dosboxID & 1, false); }
 };
@@ -199,7 +209,7 @@ struct JoystickAxis : public Processable
 
     void process()
     {
-        const float value = (float)input_cb(retroPort, RDEV(ANALOG), retroSide, retroAxis);
+        const float value = (float)pad_state(retroPort, RDEV(ANALOG), retroSide, retroAxis);
 
         if(dosboxAxis == 0) JOYSTICK_Move_X(dosboxPort, value / 32768.0f);
         else                JOYSTICK_Move_Y(dosboxPort, value / 32768.0f);
@@ -218,7 +228,7 @@ struct JoystickHat : public Processable
     JoystickHat(unsigned rP, unsigned rID, unsigned dP, unsigned dA) :
         retroPort(rP), retroID(rID), dosboxPort(dP), dosboxAxis(dA) { }
 
-    void process()       { item.process(*this, input_cb(retroPort, RDEV(JOYPAD), 0, retroID)); }
+    void process()       { item.process(*this, pad_state(retroPort, RDEV(JOYPAD), 0, retroID)); }
     void press() const
     {
         if(dosboxAxis==0)
@@ -585,6 +595,20 @@ void MAPPER_Init()
         update_dosbox_variable(false, "joystick", "joysticktype", "none");
     }
 
+    /* after the last one: an empty entry ends the list */
+    if (vkbd_enabled)
+    {
+        for (i = 0; i < 63 && desc[i].description; i++);
+        if (i < 63)
+        {
+            desc[i].port = 0;
+            desc[i].device = RETRO_DEVICE_JOYPAD;
+            desc[i].index = 0;
+            desc[i].id = RETRO_DEVICE_ID_JOYPAD_SELECT;
+            desc[i].description = "Virtual Keyboard";
+        }
+    }
+
     environ_cb(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, desc);
 }
 
@@ -596,6 +620,7 @@ void MAPPER_AddHandler(MAPPER_Handler * handler,MapKeys key,Bitu mods,char const
 void MAPPER_Run(bool pressed)
 {
     poll_cb();
+    VKBD_Input();
 
     // Mouse movement
     int16_t mouseX = input_cb(0, RDEV(MOUSE), 0, RDID(MOUSE_X));
@@ -604,8 +629,8 @@ void MAPPER_Run(bool pressed)
 
     if (emulated_mouse)
     {
-        int16_t emulated_mouseX = input_cb(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_X);
-        int16_t emulated_mouseY = input_cb(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_Y);
+        int16_t emulated_mouseX = pad_state(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_X);
+        int16_t emulated_mouseY = pad_state(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_RIGHT, RETRO_DEVICE_ID_ANALOG_Y);
 
         if (abs(emulated_mouseX) <= deadzone * 32768 / 100)
             emulated_mouseX = 0;
