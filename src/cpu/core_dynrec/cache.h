@@ -597,7 +597,19 @@ static void dyn_run_code(void);
 
 /* Define temporary pagesize so the MPROTECT case and the regular case share as much code as possible */
 #if (C_HAVE_MPROTECT)
-#define PAGESIZE_TEMP PAGESIZE
+/* The host's page size, not 4096: on a kernel with 16K pages (Raspberry Pi 5,
+   Apple Silicon) the code cache aligned to 4K could not be made executable,
+   and the recompiler crashed at its first block */
+#include <unistd.h>
+static Bitu dyn_host_pagesize(void) {
+	static Bitu size = 0;
+	if (!size) {
+		const long host = sysconf(_SC_PAGESIZE);
+		size = (host > (long)PAGESIZE && !(host & (host - 1))) ? (Bitu)host : (Bitu)PAGESIZE;
+	}
+	return size;
+}
+#define PAGESIZE_TEMP dyn_host_pagesize()
 #else 
 #define PAGESIZE_TEMP 4096
 #endif
